@@ -71,21 +71,25 @@ http://localhost:34000
 ```
 DAW/App envía OSC
     ↓
-Backend recibe (puerto 9000)
+Backend recibe (puerto 9000, UDP)
     ↓
-mappingEngine procesa mapeo
+sseManager.throttledBroadcast('osc_message') → envía datos CRUDOS
     ↓
-SSE notifica al frontend
+Frontend recibe OSC via SSE
     ↓
-Frontend usa Web MIDI API
+mapperEngine.processOSCMessage() → busca mappings coincidentes
+    ↓
+Genera eventos MIDI transformados
+    ↓
+webMidiManager envía via Web MIDI API
     ↓
 Dispositivo MIDI recibe evento
 ```
 
-Cada componente es independiente:
-- **Backend**: Solo procesa/transforma valores OSC
-- **Frontend**: Solo envía MIDI al dispositivo
-- **SSE**: Comunica eventos entre ambos en tiempo real
+**Arquitectura simplificada:**
+- **Backend**: Solo proxy OSC → listeners, sin lógica de mapeo
+- **Frontend**: Procesa TODOS los mapeos y transformaciones
+- **Configuración**: Persistente en backend, sincronizada en tiempo real
 
 ## Arquitectura
 
@@ -99,16 +103,18 @@ Cada componente es independiente:
 ┌─────────────────────────────────────┐
 │        OSC-MIDI Bridge Server       │
 │  (Node.js + Express)                │
-│  - oscListener: recibe OSC          │
-│  - mappingEngine: procesa mapeos    │
-│  - sseManager: broadcast eventos    │
+│  - oscListener: recibe OSC (UDP)    │
+│  - sseManager: broadcast (throttled)│
+│  - configManager: persiste mapeos   │
 └────────────────┬────────────────────┘
                  │ SSE (HTTP)
+                 │ datos OSC CRUDOS
                  ▼
 ┌─────────────────────────────────────┐
 │       Navegador (Frontend)          │
+│  - mapperEngine: procesa mapeos     │
 │  - Web MIDI API: envía a dispositivo│
-│  - SSE: recibe eventos en vivo      │
+│  - SSE: recibe eventos OSC          │
 │  - UI: selecciona dispositivo, crea │
 │    mapeos, monitorea mensajes OSC   │
 └─────────────────────────────────────┘
@@ -129,15 +135,16 @@ Cada componente es independiente:
 ├── modules/
 │   ├── oscListener.js           # 🎵 Escucha mensajes OSC (UDP)
 │   ├── midiController.js        # 🎹 Gestiona selección de dispositivo MIDI
-│   ├── mappingEngine.js         # 🗺️  Motor de transformación OSC→MIDI
+│   ├── mappingEngine.js         # � Utilidades de transformación de valores
 │   ├── configManager.js         # 💾 Persiste mapeos en config/mappings.json
-│   └── sseManager.js            # 📡 Broadcast SSE en tiempo real
+│   └── sseManager.js            # 📡 Broadcast SSE con throttling
 ├── public/
 │   ├── index.html               # UI web
 │   ├── css/
 │   │   └── styles.css           # Estilos
 │   └── js/
 │       ├── app.js               # Lógica principal frontend
+│       ├── mapperEngine.js      # 🗺️  Motor de mapeo (OSC → MIDI)
 │       └── webMidiManager.js    # 🎹 Web MIDI API (envía MIDI reales)
 ├── config/
 │   └── mappings.json            # Base de mapeos guardados
