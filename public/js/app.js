@@ -15,6 +15,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (success) {
     setupMIDIDeviceSelector();
+
+    // Seleccionar automáticamente el primer dispositivo disponible
+    const availableDevices = window.webMIDI.getAvailableDevices();
+    if (availableDevices.length > 0) {
+      const firstDevice = availableDevices[0];
+      console.log(`🎹 Seleccionando automáticamente el primer dispositivo: ${firstDevice.name}`);
+      window.webMIDI.selectDevice(firstDevice.id);
+
+      // Actualizar el selector para reflejar la selección
+      const deviceSelect = document.getElementById('midi-device-select');
+      if (deviceSelect) {
+        deviceSelect.value = firstDevice.id;
+      }
+    }
   }
 });
 
