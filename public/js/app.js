@@ -4,6 +4,9 @@ const clearBtn = document.getElementById('clear-osc');
 const currentDeviceEl = document.getElementById('current-device');
 
 let oscMap = {};
+let messageQueue = [];
+let isProcessing = false;
+const BATCH_DELAY = 50; // ms para procesar lotes de mensajes
 
 // Inicializar Web MIDI API cuando la página carga
 document.addEventListener('DOMContentLoaded', async () => {
@@ -19,10 +22,30 @@ evtSource.addEventListener('connected', (e) => console.log('SSE connected', e));
 
 evtSource.addEventListener('osc_message', (e) => {
   const payload = JSON.parse(e.data);
-  const { address, value, timestamp } = payload;
-  oscMap[address] = { value, timestamp };
-  renderOscList();
+  messageQueue.push(payload);
+
+  if (!isProcessing) {
+    isProcessing = true;
+    setTimeout(procesMessageBatch, BATCH_DELAY);
+  }
 });
+
+function procesMessageBatch() {
+  // Procesar todos los mensajes acumulados
+  messageQueue.forEach(payload => {
+    const { address, value, timestamp } = payload;
+    oscMap[address] = { value, timestamp };
+  });
+
+  // Limpiar cola y actualizar UI una sola vez
+  messageQueue = [];
+  isProcessing = false;
+  renderOscList();
+
+  // Log del batch procesado
+  const count = Object.keys(oscMap).length;
+  console.log(`✅ Batch procesado: ${count} dirección(es) OSC activa(s)`);
+}
 
 // Nuevo: Manejar mensajes MIDI desde el backend
 evtSource.addEventListener('midi_message', (e) => {

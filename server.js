@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const os = require('os');
 
 const oscListener = require('./modules/oscListener');
 const midiController = require('./modules/midiController');
@@ -82,6 +83,38 @@ app.get('/events', (req, res) => {
   sseManager.addClient(req, res);
 });
 
+// Helper function to display network interfaces
+function displayNetworkInterfaces() {
+  const interfaces = os.networkInterfaces();
+  const lines = [
+    '\n╔════════════════════════════════════════════════════════════════╗',
+    '║           🌐 OSC-MIDI Bridge - Network Interfaces              ║',
+    '╠════════════════════════════════════════════════════════════════╣'
+  ];
+
+  let hasIPv4 = false;
+  Object.entries(interfaces).forEach(([name, addrs]) => {
+    addrs.forEach((addr) => {
+      if (addr.family === 'IPv4' && !addr.internal) {
+        lines.push(`║ 🖥️  ${name.padEnd(20)} http://${addr.address}:${PORT}`);
+        hasIPv4 = true;
+      }
+    });
+  });
+
+  // Add localhost
+  lines.push(`║ 🎯 localhost${' '.repeat(20)} http://127.0.0.1:${PORT}`);
+
+  lines.push('╠════════════════════════════════════════════════════════════════╣');
+  lines.push(`║ 📡 OSC Listener Port: ${OSC_PORT} (UDP)`);
+  lines.push(`║ 🎵 SSE Endpoint: http://localhost:${PORT}/events`);
+  lines.push('╠════════════════════════════════════════════════════════════════╣');
+  lines.push('║ Status: ✅ Server Running');
+  lines.push('╚════════════════════════════════════════════════════════════════╝\n');
+
+  console.log(lines.join('\n'));
+}
+
 // Start modules
 (async () => {
   try {
@@ -92,14 +125,14 @@ app.get('/events', (req, res) => {
 
     // start OSC listener and wire messages
     oscListener.start(OSC_PORT, (address, value) => {
-      // broadcast to SSE
-      sseManager.throttledBroadcast('osc_message', { address, value, timestamp: Date.now() });
+      // broadcast to SSE - usar broadcast directo, no throttled
+      sseManager.broadcast('osc_message', { address, value, timestamp: Date.now() });
       // process mappings
       mappingEngine.processOSCMessage(address, value);
     });
 
     app.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
+      displayNetworkInterfaces();
     });
   } catch (err) {
     console.error('Startup error:', err);
