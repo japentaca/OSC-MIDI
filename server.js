@@ -6,7 +6,6 @@ const os = require('os');
 const oscListener = require('./modules/oscListener');
 const midiController = require('./modules/midiController');
 const configManager = require('./modules/configManager');
-const mappingEngine = require('./modules/mappingEngine');
 const sseManager = require('./modules/sseManager');
 
 const app = express();
@@ -120,15 +119,12 @@ function displayNetworkInterfaces() {
   try {
     const cfg = configManager.loadMappings();
     if (cfg && cfg.midiDevice) midiController.selectDevice(cfg.midiDevice);
-    mappingEngine.initialize(cfg.mappings || []);
     sseManager.initialize({ throttleMs: parseInt(process.env.SSE_THROTTLE_MS || '100') });
 
-    // start OSC listener and wire messages
+    // Start OSC listener and broadcast raw messages via SSE with throttling
     oscListener.start(OSC_PORT, (address, value) => {
-      // broadcast to SSE - usar broadcast directo, no throttled
-      sseManager.broadcast('osc_message', { address, value, timestamp: Date.now() });
-      // process mappings
-      mappingEngine.processOSCMessage(address, value);
+      // Use throttledBroadcast to avoid flooding with OSC messages
+      sseManager.throttledBroadcast('osc_message', { address, value, timestamp: Date.now() });
     });
 
     app.listen(PORT, () => {
