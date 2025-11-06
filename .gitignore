@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE / Editor
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.log
+
+# Temporary files
+.mcptemp_*
+*.tmp
+tmp/
+
+# Build artifacts
+dist/
+build/
+
+# OSC/MIDI specific
+*.mid
+*.midi

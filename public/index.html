@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="utf-8" />
+  <title>OSC → MIDI Bridge</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+
+<body>
+  <header>
+    <h1>OSC to MIDI Bridge</h1>
+    <div id="device-controls">
+      <select id="midi-device-select">
+        <option value="">Cargando dispositivos MIDI...</option>
+      </select>
+      <div id="device-status">Dispositivo: <span id="current-device">(ninguno)</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="osc-monitor">
+      <h2>OSC Messages</h2>
+      <button id="clear-osc">Clear Messages</button>
+      <ul id="osc-list"></ul>
+    </section>
+
+    <section id="mappings">
+      <h2>Mappings</h2>
+      <div id="mapping-cards"></div>
+    </section>
+  </main>
+
+  <script src="/js/webMidiManager.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+
+</html>
