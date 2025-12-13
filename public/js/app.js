@@ -204,7 +204,7 @@ function setupMIDIChannelSelector() {
       const channel = parseInt(e.target.value);
       window.webMIDI.setDefaultChannel(channel);
       window.mapperEngine.setDefaultChannel(channel);
-      
+
       // Guardar en configuración
       try {
         const response = await fetch('/api/mappings');
@@ -229,12 +229,12 @@ async function loadAndSetChannel() {
     const response = await fetch('/api/mappings');
     const config = await response.json();
     const channel = config.defaultMidiChannel || 1;
-    
+
     const channelSelect = document.getElementById('midi-channel-select');
     if (channelSelect) {
       channelSelect.value = channel;
     }
-    
+
     window.webMIDI.setDefaultChannel(channel);
     window.mapperEngine.setDefaultChannel(channel);
     console.log(`🎵 Canal MIDI por defecto cargado: ${channel}`);

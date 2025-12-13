@@ -182,7 +182,7 @@ class WebMIDIManager {
       const pitchValue = Math.round(Math.max(0, Math.min(16383, value)));
       const lsb = pitchValue & 0x7F;
       const msb = (pitchValue >> 7) & 0x7F;
-      
+
       // Mensaje MIDI Pitch Bend: [0xE0 + channel-1, LSB, MSB]
       const message = [0xE0 + (channel - 1), lsb, msb];
       this.selectedOutput.send(message);

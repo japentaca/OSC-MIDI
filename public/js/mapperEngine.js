@@ -64,7 +64,7 @@ function processStandardOSC(address, value) {
   if (noteOnMatch) {
     const note = parseInt(noteOnMatch[1]);
     const velocity = typeof value === 'number' ? Math.round(value) : 127;
-    
+
     if (note >= 0 && note <= 127 && velocity >= 0 && velocity <= 127) {
       midiMessages.push({
         type: 'noteon',
@@ -83,7 +83,7 @@ function processStandardOSC(address, value) {
   if (noteOffMatch) {
     const note = parseInt(noteOffMatch[1]);
     const velocity = typeof value === 'number' ? Math.round(value) : 0;
-    
+
     if (note >= 0 && note <= 127) {
       midiMessages.push({
         type: 'noteoff',
@@ -103,7 +103,7 @@ function processStandardOSC(address, value) {
     const controller = parseInt(ccMatch[1]);
     // Transformar valor normalizado 0-1 a MIDI CC 0-127
     const midiValue = transformValue(value, { min: 0, max: 1 }, { min: 0, max: 127 }, false);
-    
+
     if (controller >= 0 && controller <= 127) {
       midiMessages.push({
         type: 'cc',
@@ -121,7 +121,7 @@ function processStandardOSC(address, value) {
   if (address === '/pitch_bend') {
     // Transformar valor normalizado 0-1 a rango pitch bend 0-16383 (14-bit)
     const pitchBendValue = transformValue(value, { min: 0, max: 1 }, { min: 0, max: 16383 }, false);
-    
+
     midiMessages.push({
       type: 'pitchbend',
       channel: defaultChannel,
