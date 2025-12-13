@@ -36,13 +36,19 @@ function broadcast(type, data) {
   });
 }
 
+// THROTTLE DESACTIVADO - Código comentado para debugging
+// function throttledBroadcast(type, data) {
+//   const now = Date.now();
+//   const last = lastSent[type] || 0;
+//   if (now - last >= throttleMs) {
+//     lastSent[type] = now;
+//     broadcast(type, data);
+//   }
+// }
+
+// Versión sin throttle (directamente usa broadcast)
 function throttledBroadcast(type, data) {
-  const now = Date.now();
-  const last = lastSent[type] || 0;
-  if (now - last >= throttleMs) {
-    lastSent[type] = now;
-    broadcast(type, data);
-  }
+  broadcast(type, data);
 }
 
 module.exports = { initialize, addClient, broadcast, throttledBroadcast };

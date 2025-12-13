@@ -122,7 +122,7 @@ class WebMIDIManager {
       const message = [0xB0 + (channel - 1), controller, value];
       this.selectedOutput.send(message);
 
-      console.log(`🎛️  CC enviado: Ch${channel} CC${controller} = ${value}`);
+      //console.log(`🎛️  CC enviado: Ch${channel} CC${controller} = ${value}`);
       return true;
     } catch (err) {
       console.error('Error enviando CC:', err);

@@ -122,9 +122,9 @@ function displayNetworkInterfaces() {
     if (cfg && cfg.midiDevice) midiController.selectDevice(cfg.midiDevice);
     sseManager.initialize({ throttleMs: parseInt(process.env.SSE_THROTTLE_MS || '100') });
 
-    // Start OSC listener and broadcast raw messages via SSE with throttling
+    // Start OSC listener and broadcast raw messages via SSE (throttle desactivado)
     oscListener.start(OSC_PORT, (address, value) => {
-      // Use throttledBroadcast to avoid flooding with OSC messages
+      // THROTTLE DESACTIVADO: Ahora envía todos los mensajes sin limitar
       sseManager.throttledBroadcast('osc_message', { address, value, timestamp: Date.now() });
     });
 

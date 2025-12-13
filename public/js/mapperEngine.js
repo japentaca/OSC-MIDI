@@ -46,20 +46,108 @@ function transformValue(oscValue, oscRange, midiRange, extrapolation) {
   }
 
   let midiValue = normalized * (midiMax - midiMin) + midiMin;
-  midiValue = Math.round(Math.max(0, Math.min(127, midiValue)));
+  // Solo redondear y clampear según el rango MIDI específico, no al hardcodeado 127
+  midiValue = Math.round(Math.max(midiMin, Math.min(midiMax, midiValue)));
   return midiValue;
 }
 
 /**
  * Procesa mensajes OSC estándar predefinidos
  * @param {string} address - Dirección OSC
- * @param {*} value - Valor OSC normalizado (0-1)
+ * @param {*} value - Valor OSC (escalar o array)
  * @returns {Array|null} Array de mensajes MIDI o null si no es un patrón estándar
  */
 function processStandardOSC(address, value) {
   const midiMessages = [];
+  const values = Array.isArray(value) ? value : [value];
 
-  // Patrón: /note_on/{note}
+  // console.log(`🔍 Procesando patrón estándar: ${address} = [${values.join(', ')}]`);
+
+  // Patrón: /note_on con valor [nota, velocidad]
+  if (address === '/note_on') {
+    const note = parseInt(values[0]);
+    const velocity = values[1] !== undefined ? Math.round(values[1]) : Math.round(values[0]);
+
+    // console.log(`  → Note On detectado: nota=${note}, velocidad=${velocity}`);
+
+    if (note >= 0 && note <= 127 && velocity >= 0 && velocity <= 127) {
+      midiMessages.push({
+        type: 'noteon',
+        channel: defaultChannel,
+        note: note,
+        velocity: velocity,
+        timestamp: Date.now(),
+        mappingName: 'Standard: Note On'
+      });
+      // console.log(`  ✅ Mensaje MIDI generado: Note On Ch${defaultChannel} Note${note} Vel${velocity}`);
+      return midiMessages;
+    }
+  }
+
+  // Patrón: /note_off con valor [nota, velocidad]
+  if (address === '/note_off') {
+    const note = parseInt(values[0]);
+    const velocity = values[1] !== undefined ? Math.round(values[1]) : 0;
+
+    // console.log(`  → Note Off detectado: nota=${note}, velocidad=${velocity}`);
+
+    if (note >= 0 && note <= 127) {
+      midiMessages.push({
+        type: 'noteoff',
+        channel: defaultChannel,
+        note: note,
+        velocity: velocity,
+        timestamp: Date.now(),
+        mappingName: 'Standard: Note Off'
+      });
+      // console.log(`  ✅ Mensaje MIDI generado: Note Off Ch${defaultChannel} Note${note} Vel${velocity}`);
+      return midiMessages;
+    }
+  }
+
+  // Patrón: /cc con valor [controlador, valor]
+  if (address === '/cc') {
+    const controller = parseInt(values[0]);
+    // El segundo valor puede venir directo como MIDI (0-127) o normalizado (0-1)
+    let midiValue = values[1] !== undefined ? Math.round(values[1]) : Math.round(values[0]);
+
+    // Si el valor es < 1, asumir que es normalizado (0-1)
+    if (midiValue < 1) {
+      midiValue = transformValue(midiValue, { min: 0, max: 1 }, { min: 0, max: 127 }, false);
+    }
+
+    if (controller >= 0 && controller <= 127) {
+      midiMessages.push({
+        type: 'cc',
+        channel: defaultChannel,
+        controller: controller,
+        value: midiValue,
+        timestamp: Date.now(),
+        mappingName: `Standard: CC ${controller}`
+      });
+      return midiMessages;
+    }
+  }
+
+  // Patrón: /pitch_bend con valor en rango -1 a 1
+  if (address === '/pitch_bend') {
+    // Transformar valor -1 a 1 a rango pitch bend 0-16383 (14-bit)
+    // -1 → 0, 0 → 8192, 1 → 16383
+    const pitchBendValue = transformValue(values[0], { min: -1, max: 1 }, { min: 0, max: 16383 }, false);
+
+    console.log(`📨 OSC Pitch Bend recibido: ${address} = ${values[0]} → MIDI ${pitchBendValue}`);
+
+    midiMessages.push({
+      type: 'pitchbend',
+      channel: defaultChannel,
+      value: pitchBendValue,
+      timestamp: Date.now(),
+      mappingName: 'Standard: Pitch Bend'
+    });
+    return midiMessages;
+  }
+
+  // Patrón legado: /note_on/{note}
   const noteOnMatch = address.match(/^\/note_on\/(\d+)$/);
   if (noteOnMatch) {
     const note = parseInt(noteOnMatch[1]);
@@ -78,7 +166,7 @@ function processStandardOSC(address, value) {
     }
   }
 
-  // Patrón: /note_off/{note}
+  // Patrón legado: /note_off/{note}
   const noteOffMatch = address.match(/^\/note_off\/(\d+)$/);
   if (noteOffMatch) {
     const note = parseInt(noteOffMatch[1]);
@@ -97,7 +185,7 @@ function processStandardOSC(address, value) {
     }
   }
 
-  // Patrón: /cc/{controller}
+  // Patrón legado: /cc/{controller}
   const ccMatch = address.match(/^\/cc\/(\d+)$/);
   if (ccMatch) {
     const controller = parseInt(ccMatch[1]);
@@ -115,21 +203,6 @@ function processStandardOSC(address, value) {
       });
       return midiMessages;
     }
-  }
-
-  // Patrón: /pitch_bend
-  if (address === '/pitch_bend') {
-    // Transformar valor normalizado 0-1 a rango pitch bend 0-16383 (14-bit)
-    const pitchBendValue = transformValue(value, { min: 0, max: 1 }, { min: 0, max: 16383 }, false);
-
-    midiMessages.push({
-      type: 'pitchbend',
-      channel: defaultChannel,
-      value: pitchBendValue,
-      timestamp: Date.now(),
-      mappingName: 'Standard: Pitch Bend'
-    });
-    return midiMessages;
   }
 
   return null;
@@ -199,7 +272,8 @@ function processOSCMessage(address, value) {
   }
 
   // Si no hay mapeos del usuario, intentar procesar como patrón estándar
-  const standardMessages = processStandardOSC(address, values[0]);
+  // Pasar el valor original (puede ser escalar o array)
+  const standardMessages = processStandardOSC(address, value);
   if (standardMessages) {
     return standardMessages;
   }

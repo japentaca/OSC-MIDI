@@ -6,7 +6,7 @@ const currentDeviceEl = document.getElementById('current-device');
 let oscMap = {};
 let messageQueue = [];
 let isProcessing = false;
-const BATCH_DELAY = 50; // ms para procesar lotes de mensajes
+const BATCH_DELAY = 0; // DESACTIVADO - Procesar inmediatamente sin delay
 
 // Controladores MIDI estándar (CC - Control Change)
 const MIDI_CC_NAMES = {
@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-evtSource.addEventListener('connected', (e) => console.log('SSE connected', e));
+// evtSource.addEventListener('connected', (e) => console.log('SSE connected', e));
 
 evtSource.addEventListener('osc_message', (e) => {
   const payload = JSON.parse(e.data);
@@ -135,8 +135,8 @@ function procesMessageBatch() {
   renderOscList();
 
   // Log del batch procesado
-  const count = Object.keys(oscMap).length;
-  console.log(`✅ Batch procesado: ${count} dirección(es) OSC activa(s)`);
+  // const count = Object.keys(oscMap).length;
+  // console.log(`✅ Batch procesado: ${count} dirección(es) OSC activa(s)`);
 }
 
 evtSource.addEventListener('mappings_updated', (e) => {
