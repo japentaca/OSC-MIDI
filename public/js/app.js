@@ -81,6 +81,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (success) {
     setupMIDIDeviceSelector();
+    setupMIDIChannelSelector();
 
     // Seleccionar automáticamente el primer dispositivo disponible
     const availableDevices = window.webMIDI.getAvailableDevices();
@@ -178,6 +179,67 @@ function setupMIDIDeviceSelector() {
         }
       }
     });
+  }
+}
+
+// Configurar selector de canal MIDI
+function setupMIDIChannelSelector() {
+  const channelSelect = document.getElementById('midi-channel-select');
+
+  if (channelSelect) {
+    // Llenar opciones 1-16
+    channelSelect.innerHTML = '';
+    for (let i = 1; i <= 16; i++) {
+      const option = document.createElement('option');
+      option.value = i;
+      option.textContent = `Canal ${i}`;
+      channelSelect.appendChild(option);
+    }
+
+    // Cargar canal guardado
+    loadAndSetChannel();
+
+    // Escuchar cambios
+    channelSelect.addEventListener('change', async (e) => {
+      const channel = parseInt(e.target.value);
+      window.webMIDI.setDefaultChannel(channel);
+      window.mapperEngine.setDefaultChannel(channel);
+      
+      // Guardar en configuración
+      try {
+        const response = await fetch('/api/mappings');
+        const config = await response.json();
+        config.defaultMidiChannel = channel;
+        await fetch('/api/mappings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(config)
+        });
+        console.log(`✅ Canal MIDI por defecto establecido a: ${channel}`);
+      } catch (error) {
+        console.error('Error guardando canal MIDI:', error);
+      }
+    });
+  }
+}
+
+// Cargar y establecer canal guardado
+async function loadAndSetChannel() {
+  try {
+    const response = await fetch('/api/mappings');
+    const config = await response.json();
+    const channel = config.defaultMidiChannel || 1;
+    
+    const channelSelect = document.getElementById('midi-channel-select');
+    if (channelSelect) {
+      channelSelect.value = channel;
+    }
+    
+    window.webMIDI.setDefaultChannel(channel);
+    window.mapperEngine.setDefaultChannel(channel);
+    console.log(`🎵 Canal MIDI por defecto cargado: ${channel}`);
+  } catch (error) {
+    console.error('Error cargando canal MIDI:', error);
   }
 }
 

@@ -6,6 +6,7 @@ class WebMIDIManager {
     this.availableOutputs = new Map();
     this.isSupported = false;
     this.isInitialized = false;
+    this.defaultChannel = 1;
   }
 
   // Inicializar Web MIDI API
@@ -98,6 +99,17 @@ class WebMIDIManager {
     return true;
   }
 
+  // Establecer canal MIDI por defecto
+  setDefaultChannel(channel) {
+    this.defaultChannel = parseInt(channel) || 1;
+    console.log(`🎵 Canal MIDI por defecto establecido: ${this.defaultChannel}`);
+  }
+
+  // Obtener canal MIDI por defecto
+  getDefaultChannel() {
+    return this.defaultChannel;
+  }
+
   // Enviar mensaje MIDI Control Change
   sendCC(channel, controller, value) {
     if (!this.selectedOutput) {
@@ -158,6 +170,31 @@ class WebMIDIManager {
     }
   }
 
+  // Enviar mensaje MIDI Pitch Bend
+  sendPitchBend(channel, value) {
+    if (!this.selectedOutput) {
+      console.warn('No hay dispositivo MIDI seleccionado');
+      return false;
+    }
+
+    try {
+      // Convertir valor 0-16383 a LSB (7 bits inferiores) y MSB (7 bits superiores)
+      const pitchValue = Math.round(Math.max(0, Math.min(16383, value)));
+      const lsb = pitchValue & 0x7F;
+      const msb = (pitchValue >> 7) & 0x7F;
+      
+      // Mensaje MIDI Pitch Bend: [0xE0 + channel-1, LSB, MSB]
+      const message = [0xE0 + (channel - 1), lsb, msb];
+      this.selectedOutput.send(message);
+
+      console.log(`🎵 Pitch Bend enviado: Ch${channel} Value${pitchValue}`);
+      return true;
+    } catch (err) {
+      console.error('Error enviando Pitch Bend:', err);
+      return false;
+    }
+  }
+
   // Procesar mensaje MIDI desde el backend
   processMIDIMessage(midiData) {
     const { type, channel, timestamp } = midiData;
@@ -171,6 +208,9 @@ class WebMIDIManager {
 
       case 'noteoff':
         return this.sendNoteOff(channel, midiData.note, midiData.velocity);
+
+      case 'pitchbend':
+        return this.sendPitchBend(channel, midiData.value);
 
       default:
         console.warn('Tipo de mensaje MIDI no soportado:', type);

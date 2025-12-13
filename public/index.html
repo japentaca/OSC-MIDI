@@ -11,9 +11,14 @@
   <header>
     <h1>OSC to MIDI Bridge</h1>
     <div id="device-controls">
-      <select id="midi-device-select">
-        <option value="">Cargando dispositivos MIDI...</option>
-      </select>
+      <div id="control-row">
+        <select id="midi-device-select">
+          <option value="">Cargando dispositivos MIDI...</option>
+        </select>
+        <select id="midi-channel-select">
+          <option value="">Cargando canales...</option>
+        </select>
+      </div>
       <div id="device-status">Dispositivo: <span id="current-device">(ninguno)</span></div>
     </div>
   </header>

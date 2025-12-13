@@ -17,11 +17,22 @@ header {
   gap: 8px;
 }
 
-#midi-device-select {
+#control-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+#midi-device-select,
+#midi-channel-select {
   padding: 4px 8px;
   border: 1px solid #ccc;
   border-radius: 4px;
   min-width: 200px;
+}
+
+#midi-channel-select {
+  min-width: 80px;
 }
 
 .midi-warning,

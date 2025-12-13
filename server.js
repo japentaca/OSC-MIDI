@@ -105,6 +105,7 @@ function displayNetworkInterfaces() {
   lines.push(`║ 🎯 localhost${' '.repeat(20)} http://127.0.0.1:${PORT}`);
 
   lines.push('╠════════════════════════════════════════════════════════════════╣');
+  lines.push(`║ 🌍 WebApp: http://localhost:${PORT}`);
   lines.push(`║ 📡 OSC Listener Port: ${OSC_PORT} (UDP)`);
   lines.push(`║ 🎵 SSE Endpoint: http://localhost:${PORT}/events`);
   lines.push('╠════════════════════════════════════════════════════════════════╣');

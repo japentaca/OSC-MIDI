@@ -25,7 +25,7 @@ function saveMappings(mappings) {
 }
 
 function initializeConfig() {
-  const defaultConfig = { version: '1.0', midiDevice: '', mappings: [] };
+  const defaultConfig = { version: '1.0', midiDevice: '', defaultMidiChannel: 1, mappings: [] };
   fs.writeFileSync(configPath, JSON.stringify(defaultConfig, null, 2));
 }
 
